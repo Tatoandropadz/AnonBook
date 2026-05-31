@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Anonbook</title>
+    <style>
+        body { font-family: sans-serif; margin: 0; padding: 0; background-color: #f8f9fa; display: flex; flex-direction: column; align-items: center; }
+        .header { background-color: #3b5998; color: white; width: 100%; max-width: 600px; text-align: center; padding: 20px 0; margin-bottom: 20px; }
+        .header h1 { margin: 0; font-family: monospace, serif; font-size: 28px; letter-spacing: 2px; }
+        .main-container { width: 100%; max-width: 500px; display: flex; flex-direction: column; align-items: center; }
+
+        .add-post-btn { background-color: #4db8ff; color: white; border: none; padding: 10px 40px; border-radius: 20px; font-size: 14px; cursor: pointer; margin-bottom: 20px; }
+
+        .post-card { background: white; border: 1px solid #ccc; width: 100%; padding: 15px; margin-bottom: 15px; position: relative; box-sizing: border-box; }
+        .post-header { color: #888; font-size: 12px; margin-bottom: 10px; }
+        .post-content { font-size: 14px; color: #333; margin-bottom: 10px; word-wrap: break-word; }
+        .post-image { max-width: 200px; max-height: 200px; display: block; margin-top: 10px; }
+
+        .view-btn { position: absolute; right: -1px; top: 10px; background: white; border: 1px solid #ccc; padding: 5px 10px; cursor: pointer; font-size: 12px; color: #555; text-decoration: none; transform: translateX(100%); border-left: none; }
+
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 255, 255, 0.8); z-index: 1000; align-items: center; justify-content: center; }
+        .modal-content { background: white; border: 2px solid #b3c6ff; width: 400px; padding: 20px; border-radius: 5px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); text-align: center; }
+        .modal-content h3 { margin-top: 0; color: #333; }
+        .modal-content textarea { width: 100%; height: 80px; border: 1px solid #ccc; padding: 10px; box-sizing: border-box; margin-bottom: 15px; resize: none; }
+        .modal-controls { display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; }
+        .file-upload-btn { border: 1px solid #999; padding: 5px 10px; cursor: pointer; font-size: 12px; background: #f0f0f0; border-radius: 3px; }
+        .file-name { font-size: 12px; color: #666; }
+        .submit-btn { width: 100%; border: 1px solid #999; background: #f0f0f0; padding: 8px; cursor: pointer; border-radius: 3px; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>ANONBOOK</h1>
+</div>
+
+<div class="main-container">
+    <button class="add-post-btn" onclick="openModal()">Add Post</button>
+    <div id="postsContainer" style="width: 100%; padding-right: 60px;"></div>
+</div>
+
+<div class="modal-overlay" id="postModal">
+    <div class="modal-content">
+        <h3>Add New Post</h3>
+        <textarea id="postContent" placeholder="Write some post here"></textarea>
+
+        <div class="modal-controls">
+            <label class="file-upload-btn">
+                Upload a photo
+                <input type="file" id="postImage" accept=".jpg, .jpeg" style="display: none;" onchange="updateFileName()">
+            </label>
+            <span class="file-name" id="fileNameDisplay">No file chosen</span>
+        </div>
+
+        <button class="submit-btn" onclick="submitPost()">Submit</button>
+        <button class="submit-btn" style="margin-top: 5px; background: #ffe6e6;" onclick="closeModal()">Cancel</button>
+    </div>
+</div>
+
+<script>
+    function formatDate(dateString) {
+        if (!dateString) return "";
+        const d = new Date(dateString);
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        const DD = String(d.getDate()).padStart(2, '0');
+        const MM = String(d.getMonth() + 1).padStart(2, '0');
+        const YY = String(d.getFullYear()).slice(2);
+        return `${hh}:${mm} ${DD}/${MM}/${YY}`;
+    }
+
+    fetch('/post').then(res => res.json()).then(posts => {
+        const container = document.getElementById('postsContainer');
+        posts.forEach(post => {
+            let html = `
+                <div class="post-card">
+                    <div class="post-header">N${post.id} ${formatDate(post.createdAt)}</div>
+                    <div class="post-content">${post.content}</div>`;
+
+            if (post.imageUrl) {
+                html += `<img src="${post.imageUrl}" class="post-image">`;
+            }
+
+            html += `
+                    <a href="post.html?id=${post.id}" class="view-btn">View<br>Post</a>
+                </div>`;
+            container.innerHTML += html;
+        });
+    });
+
+    function openModal() { document.getElementById('postModal').style.display = 'flex'; }
+    function closeModal() { document.getElementById('postModal').style.display = 'none'; }
+    function updateFileName() {
+        const input = document.getElementById('postImage');
+        const display = document.getElementById('fileNameDisplay');
+        display.textContent = input.files.length > 0 ? input.files[0].name : "No file chosen";
+    }
+
+    function submitPost() {
+        let content = document.getElementById('postContent').value;
+        let file = document.getElementById('postImage').files[0];
+
+        if(!content) { alert("Content is required!"); return; }
+
+        let formData = new FormData();
+        formData.append("content", content);
+        if(file) { formData.append("image", file); }
+
+        fetch('/post', {
+            method: 'POST',
+            body: formData
+        }).then(() => {
+            window.location.reload();
+        });
+    }
+</script>
+</body>
+</html>

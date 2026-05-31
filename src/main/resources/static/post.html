@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Anonbook - Post</title>
+    <style>
+        body { font-family: sans-serif; margin: 0; padding: 0; background-color: #f8f9fa; display: flex; flex-direction: column; align-items: center; }
+        .header { background-color: #3b5998; color: white; width: 100%; max-width: 600px; text-align: center; padding: 20px 0; margin-bottom: 20px; cursor: pointer;}
+        .header h1 { margin: 0; font-family: monospace, serif; font-size: 28px; letter-spacing: 2px; }
+
+        .main-container { width: 100%; max-width: 500px; display: flex; flex-direction: column; }
+
+        .post-card { background: white; border: 1px solid #b3c6ff; width: 100%; padding: 15px; margin-bottom: 20px; box-sizing: border-box; }
+        .post-header { color: #888; font-size: 12px; margin-bottom: 10px; }
+        .post-content { font-size: 14px; color: #333; margin-bottom: 10px; word-wrap: break-word; }
+        .post-image { max-width: 200px; max-height: 200px; display: block; margin-top: 10px; }
+
+        .comments-section { width: 100%; box-sizing: border-box; }
+        .comments-title { font-size: 14px; color: #555; margin-bottom: 10px; }
+        .comment-item { font-size: 13px; color: #444; margin-bottom: 8px; }
+
+        .add-comment-box { display: flex; border: 1px solid #7a9cff; margin-top: 15px; }
+        .add-comment-box input { flex-grow: 1; border: none; padding: 10px; outline: none; background: #fdfdfd;}
+        .add-comment-box button { background: white; border: none; border-left: 1px solid #7a9cff; color: #3b5998; padding: 0 15px; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="header" onclick="window.location.href='index.html'">
+    <h1>ANONBOOK</h1>
+</div>
+
+<div class="main-container">
+    <div id="singlePostContainer" class="post-card">
+    </div>
+
+    <div class="comments-section">
+        <div class="comments-title">Comments:</div>
+        <div id="commentsContainer">
+        </div>
+
+        <div class="add-comment-box">
+            <input type="text" id="commentContent" placeholder="Write some comment here">
+            <button onclick="submitComment()">Add</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function formatDate(dateString) {
+        if (!dateString) return "";
+        const d = new Date(dateString);
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        const DD = String(d.getDate()).padStart(2, '0');
+        const MM = String(d.getMonth() + 1).padStart(2, '0');
+        const YY = String(d.getFullYear()).slice(2);
+        return `${hh}:${mm} ${DD}/${MM}/${YY}`;
+    }
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const postId = urlParams.get('id');
+
+    if (!postId) {
+        document.body.innerHTML = "<h3>Post not found.</h3>";
+    } else {
+        fetch(`/post/${postId}`).then(res => res.json()).then(post => {
+            let html = `
+                    <div class="post-header">N${post.id} ${formatDate(post.createdAt)}</div>
+                    <div class="post-content">${post.content}</div>`;
+            if (post.imageUrl) html += `<img src="${post.imageUrl}" class="post-image">`;
+            document.getElementById('singlePostContainer').innerHTML = html;
+        });
+
+        fetch(`/comment/${postId}`).then(res => res.json()).then(comments => {
+            const cContainer = document.getElementById('commentsContainer');
+
+            comments.forEach(c => {
+                cContainer.innerHTML += `<div class="comment-item">- [N${c.id}] ${c.content}</div>`;
+            });
+        });
+    }
+
+    function submitComment() {
+        let text = document.getElementById('commentContent').value;
+        if(!text) return;
+
+        fetch('/comment', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ postId: postId, content: text })
+        }).then(response => {
+            if(response.ok) {
+                window.location.reload();
+            }
+        });
+    }
+</script>
+</body>
+</html>
